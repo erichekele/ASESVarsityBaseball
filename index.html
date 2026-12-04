@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASES Varsity Baseball | Stats Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#0C2342; --navy-2:#132F55; --navy-soft:#2A4468;
+    --silver:#C9CDD2; --silver-2:#E4E7EA;
+    --paper:#F3F5F7; --card:#FFFFFF; --ink:#0F1B2D; --ink-soft:#5A6778; --line:#D8DDE3;
+    --good:#2E9E4C; --good-bg:#E4F5E8; --warn:#B8860B; --warn-bg:#FBF1D9;
+    --bad:#C0392B; --bad-bg:#FBE6E3; --flat:#8C96A3; --flat-bg:#EDF0F3;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.02em;}
+  .mono{font-family:'Roboto Mono',monospace;}
+
+  header.hero{background:#000;color:#fff;}
+  .banner{display:block;width:100%;max-width:1600px;margin:0 auto;height:auto;}
+  .hero-bar{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);border-top:3px solid var(--silver);border-bottom:3px solid var(--silver);}
+  .hero-inner{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
+  .hero-title{font-family:'Oswald',sans-serif;font-size:22px;letter-spacing:.06em;text-transform:uppercase;margin:0;}
+  .hero-sub{font-size:12px;letter-spacing:.22em;color:var(--silver);text-transform:uppercase;margin-top:2px;}
+  .hero-right{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+  .era-select,select.ctl,input.ctl{font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:7px 12px;border-radius:6px;}
+  .era-select{border:1.5px solid rgba(201,205,210,.6);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;}
+  .era-select option{color:#000;}
+  .hero-record{text-align:right;}
+  .hero-record .rlabel{font-size:10px;letter-spacing:.2em;color:var(--silver);text-transform:uppercase;}
+  .hero-record .rval{font-family:'Roboto Mono',monospace;font-size:26px;font-weight:700;}
+
+  nav.tabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;}
+  .tabs-inner{max-width:1180px;margin:0 auto;padding:0 24px;display:flex;gap:4px;overflow-x:auto;}
+  .tab{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.06em;font-size:15px;padding:14px 18px;border:0;background:none;color:var(--ink-soft);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;}
+  .tab.active{color:var(--navy);border-bottom-color:var(--navy);}
+
+  main{max-width:1180px;margin:0 auto;padding:22px 24px 48px;}
+  .view{display:none;} .view.active{display:block;}
+  .toolbar{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px;}
+  .select-wrap label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;margin-bottom:5px;}
+  select.ctl,input.ctl{border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-width:220px;}
+
+  .section-label{display:flex;align-items:center;gap:10px;margin:26px 0 12px;}
+  .section-label .mark{width:10px;height:22px;background:var(--navy);border-radius:2px;box-shadow:4px 0 0 var(--silver);}
+  .section-label h2{margin:0 0 0 4px;font-size:18px;color:var(--navy);}
+  .section-label .line{flex:1;height:1px;background:var(--line);}
+  .section-label .note{font-size:12px;color:var(--ink-soft);text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;}
+
+  .cardgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+  .cardgrid.six{grid-template-columns:repeat(6,1fr);}
+  @media(max-width:900px){.cardgrid,.cardgrid.six{grid-template-columns:repeat(2,1fr);}}
+  .statcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 12px;text-align:center;box-shadow:0 1px 2px rgba(12,35,66,.05);}
+  .stitle{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;margin-bottom:8px;}
+  .sval{font-family:'Roboto Mono',monospace;font-size:28px;font-weight:700;padding:8px 4px;border-radius:8px;border:1.5px solid transparent;}
+  .sval.green{background:var(--good-bg);color:var(--good);border-color:rgba(46,158,76,.35);}
+  .sval.yellow{background:var(--warn-bg);color:var(--warn);border-color:rgba(184,134,11,.35);}
+  .sval.red{background:var(--bad-bg);color:var(--bad);border-color:rgba(192,57,43,.35);}
+  .sval.gray{background:var(--flat-bg);color:var(--flat);}
+  .strend{font-family:'Roboto Mono',monospace;font-size:12px;margin-top:6px;font-weight:700;}
+  .strend.green{color:var(--good);} .strend.red{color:var(--bad);} .strend.gray{color:var(--flat);}
+  .sgoal{font-size:11px;color:var(--ink-soft);margin-top:8px;line-height:1.5;}
+
+  .subtabs{display:flex;gap:6px;margin-bottom:10px;}
+  .subtab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink-soft);cursor:pointer;}
+  .subtab.active{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .table-wrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow-x:auto;}
+  table.stats{width:100%;border-collapse:collapse;font-size:13px;}
+  table.stats th{background:var(--navy);color:#fff;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:10px 10px;text-align:right;cursor:pointer;white-space:nowrap;user-select:none;}
+  table.stats th:first-child,table.stats td:first-child{text-align:left;position:sticky;left:0;}
+  table.stats th:first-child{background:var(--navy);}
+  table.stats td:first-child{background:inherit;font-weight:600;}
+  table.stats th.sorted::after{content:' ▼';} table.stats th.sorted-asc::after{content:' ▲';}
+  table.stats td{padding:9px 10px;text-align:right;border-top:1px solid var(--line);font-family:'Roboto Mono',monospace;white-space:nowrap;}
+  table.stats td:first-child{font-family:'Inter',sans-serif;}
+  table.stats tbody tr{background:var(--card);} table.stats tbody tr:nth-child(even){background:#F8F9FB;}
+  table.stats tr.totals td{font-weight:700;background:var(--silver-2);}
+  td.c-green{color:var(--good);} td.c-yellow{color:var(--warn);} td.c-red{color:var(--bad);}
+
+  .record-summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .record-badge{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:8px;padding:10px 16px;}
+  .rb-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;}
+  .rb-val{font-family:'Roboto Mono',monospace;font-size:22px;font-weight:700;color:var(--navy);}
+  .pill{display:inline-block;min-width:24px;text-align:center;padding:2px 8px;border-radius:999px;font-weight:700;font-size:12px;}
+  .pill.W{background:var(--good-bg);color:var(--good);} .pill.L{background:var(--bad-bg);color:var(--bad);} .pill.T{background:var(--flat-bg);color:var(--flat);}
+
+  .np-list{display:flex;flex-wrap:wrap;gap:8px;}
+  .np-chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--ink-soft);}
+  .trend-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  @media(max-width:760px){.trend-grid{grid-template-columns:1fr;}}
+  .trend-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;}
+  .trend-card-title{display:flex;justify-content:space-between;align-items:baseline;font-family:'Oswald',sans-serif;text-transform:uppercase;color:var(--navy);font-size:15px;margin-bottom:6px;}
+  .trend-card-title .latest{font-family:'Roboto Mono',monospace;font-size:13px;color:var(--ink-soft);}
+  .canvas-wrap{position:relative;height:220px;}
+
+  .empty-state{background:var(--card);border:1.5px dashed var(--line);border-radius:12px;padding:36px 20px;text-align:center;color:var(--ink-soft);}
+  .empty-state h3{color:var(--navy);margin:0 0 8px;font-size:18px;}
+  .empty-state p{max-width:520px;margin:0 auto;font-size:14px;line-height:1.5;}
+  footer{text-align:center;font-size:12px;color:var(--ink-soft);padding:18px;border-top:1px solid var(--line);}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img class="banner" src="assets/ases_banner.png" alt="All Saints Episcopal Baseball: Protect the Family">
+  <div class="hero-bar">
+    <div class="hero-inner">
+      <div>
+        <h1 class="hero-title">Varsity Stats Dashboard</h1>
+        <div class="hero-sub">All Saints Episcopal School</div>
+      </div>
+      <div class="hero-right">
+        <label class="rlabel" for="eraSelect" style="font-size:10px;letter-spacing:.2em;color:var(--silver);text-transform:uppercase;">Season</label>
+        <select id="eraSelect" class="era-select" aria-label="Season"></select>
+        <div class="hero-record"><div class="rlabel" id="heroAsOf">Season Record</div><div class="rval" id="heroRecord">—</div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs"><div class="tabs-inner">
+  <button class="tab active" data-view="season">Season to Date</button>
+  <button class="tab" data-view="series">By Series</button>
+  <button class="tab" data-view="trends">Trends</button>
+</div></nav>
+
+<main>
+  <div id="noData" class="empty-state" style="display:none;">
+    <h3>No data yet for this season</h3>
+    <p>Drop the first iScore export into <span class="mono">data/raw_season/&lt;season&gt;/Season - YYYY-MM-DD.xlsx</span> and run <span class="mono">python3 build_data.py</span>.</p>
+  </div>
+
+  <!-- SEASON TO DATE -->
+  <section class="view active" id="view-season">
+    <div class="toolbar">
+      <div class="select-wrap"><label for="snapSelect">Season snapshot (as of)</label><select id="snapSelect" class="ctl"></select></div>
+      <div class="select-wrap"><label for="seasonSearch">Find a player</label><input id="seasonSearch" class="ctl" type="search" placeholder="Type a name…"></div>
+    </div>
+    <div class="section-label"><span class="mark"></span><h2>Team Hitting</h2><span class="note" id="seasonTrendNote"></span><div class="line"></div></div>
+    <div class="cardgrid" id="seasonHitCards"></div>
+    <div class="section-label"><span class="mark"></span><h2>Team Pitching</h2><div class="line"></div></div>
+    <div class="cardgrid six" id="seasonPitCards"></div>
+    <div class="section-label"><span class="mark"></span><h2>Player Stats: Season to Date</h2><div class="line"></div></div>
+    <div class="subtabs" data-table="season">
+      <button class="subtab active" data-group="hit">Hitting</button>
+      <button class="subtab" data-group="pit">Pitching</button>
+    </div>
+    <div class="table-wrap"><table class="stats" id="seasonTable"><thead></thead><tbody></tbody></table></div>
+    <div class="not-pitched" id="seasonNotPitched"></div>
+  </section>
+
+  <!-- BY SERIES -->
+  <section class="view" id="view-series">
+    <div class="toolbar">
+      <div class="select-wrap"><label for="seriesSelect">Select series</label><select id="seriesSelect" class="ctl"></select></div>
+      <div class="select-wrap"><label for="seriesSearch">Find a player</label><input id="seriesSearch" class="ctl" type="search" placeholder="Type a name…"></div>
+    </div>
+    <div class="section-label"><span class="mark"></span><h2>Games &amp; Record</h2><div class="line"></div></div>
+    <div class="record-summary" id="seriesRecord"></div>
+    <div id="seriesGames"></div>
+    <div class="section-label"><span class="mark"></span><h2>Team Hitting</h2><div class="line"></div></div>
+    <div class="cardgrid" id="seriesHitCards"></div>
+    <div class="section-label"><span class="mark"></span><h2>Team Pitching</h2><div class="line"></div></div>
+    <div class="cardgrid six" id="seriesPitCards"></div>
+    <div class="section-label"><span class="mark"></span><h2>Player Stats: This Series</h2><div class="line"></div></div>
+    <div class="subtabs" data-table="series">
+      <button class="subtab active" data-group="hit">Hitting</button>
+      <button class="subtab" data-group="pit">Pitching</button>
+    </div>
+    <div class="table-wrap"><table class="stats" id="seriesTable"><thead></thead><tbody></tbody></table></div>
+    <div class="not-pitched" id="seriesNotPitched"></div>
+  </section>
+
+  <!-- TRENDS -->
+  <section class="view" id="view-trends">
+    <div class="section-label"><span class="mark"></span><h2>Record by Series</h2><div class="line"></div></div>
+    <div class="trend-card"><div class="canvas-wrap" style="height:240px;"><canvas id="recordChart"></canvas></div></div>
+    <div class="section-label"><span class="mark"></span><h2>Season Trends</h2><span class="note">Season-to-date value at each snapshot, with goal and stretch lines</span><div class="line"></div></div>
+    <div class="subtabs" id="trendGroup">
+      <button class="subtab active" data-group="hit">Hitting</button>
+      <button class="subtab" data-group="pit">Pitching</button>
+    </div>
+    <div class="trend-grid" id="trendGrid"></div>
+  </section>
+</main>
+
+<footer>ASES Varsity Baseball · Protect the Family · Data from iScore Baseball</footer>
+
+<script>
+/* =========================================================
+   METRIC CONFIG: edit goals/stretch here.
+   higher:true means bigger is better. Percent values are 0-100.
+   ========================================================= */
+const METRIC_CONFIG = {
+  // Hitting
+  'QAB%':    { goal: 50,    stretch: 60,    higher: true,  fmt: 'pct',  label: 'QAB %' },
+  'CT%':     { goal: 75,    stretch: 80,    higher: true,  fmt: 'pct',  label: 'Contact %' },
+  'OBP':     { goal: 0.350, stretch: 0.400, higher: true,  fmt: 'avg',  label: 'OBP' },
+  'BA/RISP': { goal: 0.300, stretch: 0.350, higher: true,  fmt: 'avg',  label: 'BA / RISP' },
+  'K-L%':    { goal: 10,    stretch: 8,     higher: false, fmt: 'pct',  label: 'K-Looking % (Kc/AB)' },
+  // Pitching
+  'S%':      { goal: 60,    stretch: 65,    higher: true,  fmt: 'pct',  label: 'Strike %' },
+  'FPS%':    { goal: 60,    stretch: 65,    higher: true,  fmt: 'pct',  label: 'First-Pitch Strike %' },
+  'WHIP':    { goal: 1.40,  stretch: 1.20,  higher: false, fmt: 'dec2', label: 'WHIP' },
+  'K%':      { goal: 18,    stretch: 22,    higher: true,  fmt: 'pct',  label: 'K % (K/BF)' },
+  'K/BB':    { goal: 2.0,   stretch: 3.0,   higher: true,  fmt: 'dec2', label: 'K / BB' },
+  'BB/7':    { goal: 3.5,   stretch: 2.5,   higher: false, fmt: 'dec2', label: 'Walks per 7 IP' },
+};
+const HIT_KEYS = ['QAB%','CT%','OBP','BA/RISP','K-L%'];
+const PIT_KEYS = ['S%','FPS%','WHIP','K%','K/BB','BB/7'];
+
+const COLS = {
+  hit: [
+    { key:'name', label:'Player', fmt:'text' },
+    { key:'c.PA', label:'PA', fmt:'int' },
+    { key:'c.AB', label:'AB', fmt:'int' },
+    { key:'c.H',  label:'H',  fmt:'int' },
+    { key:'AVG',  label:'AVG', fmt:'avg' },
+    { key:'OBP',  label:'OBP', fmt:'avg', metric:true },
+    { key:'QAB%', label:'QAB%', fmt:'pct', metric:true },
+    { key:'CT%',  label:'CT%', fmt:'pct', metric:true },
+    { key:'BA/RISP', label:'BA/RISP', fmt:'avg', metric:true },
+    { key:'K-L%', label:'K-L%', fmt:'pct', metric:true },
+    { key:'c.RBI', label:'RBI', fmt:'int' },
+    { key:'c.SB', label:'SB', fmt:'int' },
+  ],
+  pit: [
+    { key:'name', label:'Player', fmt:'text' },
+    { key:'IP',   label:'IP', fmt:'ip' },
+    { key:'c.BF', label:'BF', fmt:'int' },
+    { key:'S%',   label:'S%', fmt:'pct', metric:true },
+    { key:'FPS%', label:'FPS%', fmt:'pct', metric:true },
+    { key:'WHIP', label:'WHIP', fmt:'dec2', metric:true },
+    { key:'K%',   label:'K%', fmt:'pct', metric:true },
+    { key:'K/BB', label:'K/BB', fmt:'dec2', metric:true },
+    { key:'BB/7', label:'BB/7', fmt:'dec2', metric:true },
+    { key:'ERA',  label:'ERA', fmt:'dec2' },
+    { key:'c.K',  label:'K', fmt:'int' },
+  ],
+};
+
+let DATA = { eras:[], snapshots:[], series:[] };
+let state = { era:null, view:'season', groups:{season:'hit', series:'hit'}, trendGroup:'hit',
+              sort:{ season:{key:'name',dir:1}, series:{key:'name',dir:1} } };
+let charts = {};
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getVal = (row, key) => key.startsWith('c.') ? (row.counts ? row.counts[key.slice(2)] : null) : row[key];
+
+// Round half up to the precision a format displays (.5 and above rounds up).
+const DIGITS = { pct:0, pct1:1, avg:3, dec2:2, int:0 };
+function roundTo(v, fmt){
+  const d = DIGITS[fmt]; if(d===undefined || v==null || Number.isNaN(v)) return v;
+  const m = 10**d; return Math.floor(v*m + 0.5 + 1e-9) / m;
+}
+function fmtValue(v, fmt){
+  if(v===null || v===undefined || Number.isNaN(v)) return '—';
+  if(fmt==='text') return v;
+  v = roundTo(v, fmt);
+  if(fmt==='pct')  return v.toFixed(0) + '%';
+  if(fmt==='pct1') return v.toFixed(1) + '%';
+  if(fmt==='avg')  return v.toFixed(3).replace(/^0\./,'.');
+  if(fmt==='dec2') return v.toFixed(2);
+  if(fmt==='int')  return Math.round(v).toString();
+  if(fmt==='ip'){ const outs = Math.round(v*3); return Math.floor(outs/3) + '.' + (outs%3); }
+  return v;
+}
+function color(v, cfg){
+  if(v===null || v===undefined || Number.isNaN(v)) return 'gray';
+  v = roundTo(v, cfg.fmt);  // judge the value as displayed
+  if(cfg.higher) return v>=cfg.stretch ? 'green' : v>=cfg.goal ? 'yellow' : 'red';
+  return v<=cfg.stretch ? 'green' : v<=cfg.goal ? 'yellow' : 'red';
+}
+function goalText(cfg){
+  const f = v => cfg.fmt.startsWith('pct') ? v+'%' : fmtValue(v, cfg.fmt);
+  return `Goal: ${f(cfg.goal)}<br>Stretch: ${f(cfg.stretch)}`;
+}
+function trend(cur, prev, key){
+  if(cur==null || prev==null) return null;
+  const cfg = METRIC_CONFIG[key], d = cur - prev, th = 1e-4;
+  const arrow = d>th ? '▲' : d<-th ? '▼' : '→';
+  const good = cfg.higher ? d : -d;
+  const c = good>th ? 'green' : good<-th ? 'red' : 'gray';
+  const txt = cfg.fmt==='avg' ? d.toFixed(3) : cfg.fmt==='dec2' ? d.toFixed(2) : Math.round(d).toString();
+  return { text:`${arrow} ${d>=0?'+':''}${txt}`, color:c };
+}
+
+function renderCards(el, team, keys, prevTeam){
+  el.innerHTML = keys.map(k=>{
+    const cfg = METRIC_CONFIG[k], v = team ? team[k] : null;
+    const t = prevTeam ? trend(v, prevTeam[k], k) : null;
+    return `<div class="statcard"><div class="stitle">${cfg.label}</div>
+      <div class="sval ${color(v,cfg)}">${fmtValue(v,cfg.fmt)}</div>
+      ${t ? `<div class="strend ${t.color}">${t.text}</div>` : ''}
+      <div class="sgoal">${goalText(cfg)}</div></div>`;
+  }).join('');
+}
+
+function renderTable(which, entry){
+  const table = $(which+'Table'); if(!entry) $(which+'NotPitched').innerHTML = '';
+  const group = state.groups[which], cols = COLS[group];
+  const sort = state.sort[which];
+  const term = ($(which+'Search').value || '').toLowerCase();
+  if(!entry){ table.querySelector('thead').innerHTML=''; table.querySelector('tbody').innerHTML=''; return; }
+  table.querySelector('thead').innerHTML = '<tr>' + cols.map(c=>{
+    const cls = c.key===sort.key ? (sort.dir===1 ? 'sorted' : 'sorted-asc') : '';
+    return `<th data-key="${c.key}" class="${cls}">${c.label}</th>`;
+  }).join('') + '</tr>';
+  const match = p => !term || p.name.toLowerCase().includes(term);
+  let rows = entry.players.filter(p => (group==='hit' ? p.counts.PA>0 : p.counts.OUTS>0) && match(p));
+  const np = $(which+'NotPitched');
+  const notPitched = group==='pit' ? entry.players.filter(p => p.counts.OUTS===0 && match(p)).map(p=>p.name).sort() : [];
+  np.innerHTML = notPitched.length ? `<div class="section-label"><span class="mark"></span><h2>Players Not Pitched</h2><div class="line"></div></div>
+    <div class="np-list">${notPitched.map(n=>`<span class="np-chip">${esc(n)}</span>`).join('')}</div>` : '';
+  rows.sort((a,b)=>{
+    if(sort.key==='name') return sort.dir * a.name.localeCompare(b.name);
+    let av = getVal(a,sort.key), bv = getVal(b,sort.key);
+    av = av==null ? -Infinity : av; bv = bv==null ? -Infinity : bv;
+    return sort.dir * (bv - av);
+  });
+  const rowHtml = (p, cls='') => `<tr class="${cls}">` + cols.map(c=>{
+    const v = c.key==='name' ? (cls ? 'Team Totals' : p.name) : getVal(p, c.key);
+    const cc = c.metric && METRIC_CONFIG[c.key] ? 'c-'+color(v, METRIC_CONFIG[c.key]) : '';
+    return `<td class="${cc}">${fmtValue(v, c.fmt)}</td>`;
+  }).join('') + '</tr>';
+  table.querySelector('tbody').innerHTML = rows.map(p=>rowHtml(p)).join('') + (term ? '' : rowHtml(entry.team, 'totals'));
+}
+
+const rec = r => `${r.W}-${r.L}${r.T ? '-'+r.T : ''}`;
+function eraSnaps(){ return DATA.snapshots.filter(s=>s.era===state.era); }
+function eraSeries(){ return DATA.series.filter(s=>s.era===state.era); }
+
+function renderSeason(){
+  const snaps = eraSnaps(), i = $('snapSelect').selectedIndex;
+  const s = snaps[i], prev = i>0 ? snaps[i-1] : null;
+  renderCards($('seasonHitCards'), s && s.team, HIT_KEYS, prev && prev.team);
+  renderCards($('seasonPitCards'), s && s.team, PIT_KEYS, prev && prev.team);
+  $('seasonTrendNote').textContent = prev ? `Arrows compare to ${prev.date}` : '';
+  renderTable('season', s);
+}
+
+function renderSeries(){
+  const list = eraSeries(), s = list[$('seriesSelect').selectedIndex];
+  if(!s){ $('seriesRecord').innerHTML=''; $('seriesGames').innerHTML=''; renderTable('series', null); return; }
+  const snap = eraSnaps().find(x=>x.date===s.date);
+  const r = s.record;
+  $('seriesRecord').innerHTML = `
+    <div class="record-badge"><div class="rb-label">Series Record</div><div class="rb-val">${rec(r)}</div></div>
+    <div class="record-badge"><div class="rb-label">Season Record After</div><div class="rb-val">${snap ? rec(snap.record) : '—'}</div></div>
+    <div class="record-badge"><div class="rb-label">Covers</div><div class="rb-val" style="font-size:15px;padding-top:5px;">${s.start_after ? 'After '+s.start_after+' through '+s.date : 'Season start through '+s.date}</div></div>`;
+  $('seriesGames').innerHTML = s.games.length ? `<div class="table-wrap"><table class="stats"><thead><tr>
+      <th>Date</th><th>Opponent</th><th>Location</th><th>Type</th><th>Score</th><th>Result</th></tr></thead><tbody>` +
+    s.games.map(g=>`<tr><td>${g.date}</td><td>${g.opponent}</td><td>${g.location}</td><td>${g.type}</td>
+      <td>${g.ases ?? '–'} - ${g.opp ?? '–'}</td><td><span class="pill ${g.result}">${g.result}</span></td></tr>`).join('') +
+    `</tbody></table></div>` : `<p style="font-size:13px;color:var(--ink-soft);margin:0;">Game-by-game scores show here when Games.csv has rows for these dates.</p>`;
+  renderCards($('seriesHitCards'), s.team, HIT_KEYS, null);
+  renderCards($('seriesPitCards'), s.team, PIT_KEYS, null);
+  renderTable('series', s);
+}
+
+function renderTrends(){
+  Object.values(charts).forEach(c=>c.destroy()); charts = {};
+  const series = eraSeries(), snaps = eraSnaps();
+  charts.record = new Chart($('recordChart'), {
+    type:'bar',
+    data:{ labels: series.map(s=>'S'+s.index+' · '+s.date), datasets:[
+      { label:'Wins', data:series.map(s=>s.record.W), backgroundColor:'#0C2342', borderRadius:4 },
+      { label:'Losses', data:series.map(s=>s.record.L), backgroundColor:'#AEB5BE', borderRadius:4 },
+      { label:'Ties', data:series.map(s=>s.record.T||0), backgroundColor:'#E4E7EA', borderColor:'#AEB5BE', borderWidth:1, borderRadius:4 } ]},
+    options:{ maintainAspectRatio:false, scales:{ y:{ beginAtZero:true, ticks:{ precision:0 } } },
+      plugins:{ tooltip:{ callbacks:{ afterBody:(items)=>{ const s = series[items[0].dataIndex]; return s ? s.label : ''; } } } } }
+  });
+  const keys = state.trendGroup==='hit' ? HIT_KEYS : PIT_KEYS;
+  const grid = $('trendGrid');
+  if(snaps.length < 2){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>Trends need two or more snapshots</h3>
+      <p>Each series export you add becomes a point on these charts.</p></div>`;
+    if(snaps.length===0) return;
+  } else grid.innerHTML = '';
+  if(snaps.length < 2) return;
+  keys.forEach(k=>{
+    const cfg = METRIC_CONFIG[k], vals = snaps.map(s=>s.team[k]);
+    const card = document.createElement('div'); card.className='trend-card';
+    card.innerHTML = `<div class="trend-card-title"><span>${cfg.label}</span><span class="latest">${fmtValue(vals[vals.length-1], cfg.fmt)}</span></div>
+      <div class="canvas-wrap"><canvas></canvas></div>`;
+    grid.appendChild(card);
+    charts[k] = new Chart(card.querySelector('canvas'), {
+      type:'line',
+      data:{ labels: snaps.map(s=>s.date), datasets:[
+        { label:cfg.label, data:vals, borderColor:'#0C2342', backgroundColor:'#0C2342', tension:.25, pointRadius:4 },
+        { label:'Goal', data:snaps.map(()=>cfg.goal), borderColor:'#B8860B', borderDash:[6,4], pointRadius:0, borderWidth:1.5 },
+        { label:'Stretch', data:snaps.map(()=>cfg.stretch), borderColor:'#2E9E4C', borderDash:[2,3], pointRadius:0, borderWidth:1.5 } ]},
+      options:{ maintainAspectRatio:false, plugins:{ legend:{ labels:{ boxWidth:12 } },
+        tooltip:{ callbacks:{ label:(it)=>`${it.dataset.label}: ${fmtValue(it.parsed.y, cfg.fmt)}` } } } }
+    });
+  });
+}
+
+function renderAll(){
+  const snaps = eraSnaps(), series = eraSeries();
+  const has = snaps.length>0;
+  $('noData').style.display = has ? 'none' : 'block';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active', has && v.id==='view-'+state.view));
+  const last = snaps[snaps.length-1];
+  $('heroRecord').textContent = last ? rec(last.record) : '—';
+  $('heroAsOf').textContent = last ? 'Season record as of ' + new Date(last.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : 'Season record';
+  $('snapSelect').innerHTML = snaps.map(s=>`<option>${s.date}</option>`).join('');
+  $('snapSelect').selectedIndex = snaps.length-1;
+  $('seriesSelect').innerHTML = series.map(s=>`<option>${s.label}</option>`).join('');
+  $('seriesSelect').selectedIndex = series.length-1;
+  if(!has) return;
+  renderSeason(); renderSeries();
+  if(state.view==='trends') renderTrends();
+}
+
+function wire(){
+  $('eraSelect').addEventListener('change', e=>{ state.era = e.target.value; renderAll(); });
+  $('snapSelect').addEventListener('change', renderSeason);
+  $('seriesSelect').addEventListener('change', renderSeries);
+  $('seasonSearch').addEventListener('input', renderSeason);
+  $('seriesSearch').addEventListener('input', renderSeries);
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click', ()=>{
+    state.view = b.dataset.view;
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t===b));
+    renderAll();
+  }));
+  document.querySelectorAll('.subtabs[data-table]').forEach(w=>w.addEventListener('click', e=>{
+    const b = e.target.closest('.subtab'); if(!b) return;
+    const which = w.dataset.table; state.groups[which] = b.dataset.group; state.sort[which] = {key:'name',dir:1};
+    w.querySelectorAll('.subtab').forEach(x=>x.classList.toggle('active', x===b));
+    which==='season' ? renderSeason() : renderSeries();
+  }));
+  $('trendGroup').addEventListener('click', e=>{
+    const b = e.target.closest('.subtab'); if(!b) return;
+    state.trendGroup = b.dataset.group;
+    $('trendGroup').querySelectorAll('.subtab').forEach(x=>x.classList.toggle('active', x===b));
+    renderTrends();
+  });
+  ['season','series'].forEach(which=>{
+    $(which+'Table').querySelector('thead').addEventListener('click', e=>{
+      const th = e.target.closest('th'); if(!th) return;
+      const s = state.sort[which];
+      if(s.key===th.dataset.key) s.dir *= -1; else { s.key = th.dataset.key; s.dir = 1; }
+      which==='season' ? renderSeason() : renderSeries();
+    });
+  });
+}
+
+fetch('data/season.json').then(r=>r.json()).then(d=>{
+  DATA = d;
+  const withData = d.eras.filter(e=>d.snapshots.some(s=>s.era===e));
+  state.era = withData.length ? withData[withData.length-1] : d.eras[d.eras.length-1];
+  $('eraSelect').innerHTML = d.eras.map(e=>`<option ${e===state.era?'selected':''}>${e}</option>`).join('');
+  wire(); renderAll();
+}).catch(err=>{
+  $('noData').style.display='block';
+  $('noData').innerHTML = `<h3>Couldn't load data</h3><p>${err}</p>`;
+});
+</script>
+</body>
+</html>
